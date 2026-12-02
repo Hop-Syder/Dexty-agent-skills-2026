@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tools/skills-sync.sh — Synchronisation déterministe et sécurisée des skills (Dexty 3.5.1)
+# tools/skills-sync.sh — Synchronisation déterministe et sécurisée des skills (Dexty 4.0.0)
 # - Aucun os.system : subprocess.run(..., shell=False) + validation stricte par liste blanche (AUD-003)
 # - Zéro faux SKILL.md en cas d'échec réseau/téléchargement : échoue explicitement avec exit 1 (AUD-001)
 # - Vérification obligatoire de l'empreinte SHA-256 ou scan SkillSpector réel avec score >= min_security_score (AUD-002, AUD-011, AUD-013)
@@ -67,6 +67,27 @@ lock_file    = os.environ["DEXTY_LOCK_FILE"]
 catalog_file = os.environ["DEXTY_CATALOG_FILE"]
 no_vendor    = os.environ.get("DEXTY_NO_VENDOR", "0") == "1"
 
+# Résolution intelligente de la racine du registre Dexty (ex: projet installé via install.sh pointant vers AGENT_SKILLS_REGISTRY)
+registry_candidates = []
+if os.environ.get("AGENT_SKILLS_REGISTRY"):
+    registry_candidates.append(os.environ["AGENT_SKILLS_REGISTRY"])
+settings_file = os.path.join(project_dir, ".claude", "settings.json")
+if os.path.isfile(settings_file):
+    try:
+        with open(settings_file, "r", encoding="utf-8") as sf:
+            st_data = json.load(sf)
+        reg_cfg = st_data.get("env", {}).get("AGENT_SKILLS_REGISTRY")
+        if reg_cfg:
+            registry_candidates.append(reg_cfg)
+    except Exception:
+        pass
+registry_candidates.extend([registry_dir, project_dir])
+seen_regs = []
+for rc in registry_candidates:
+    rc_abs = os.path.abspath(rc)
+    if rc_abs not in seen_regs and os.path.isdir(rc_abs):
+        seen_regs.append(rc_abs)
+
 os.makedirs(os.path.join(project_dir, ".agents"), exist_ok=True)
 flock_path = os.path.join(project_dir, ".agents", ".sync.flock")
 flock_fd = open(flock_path, "w")
@@ -85,15 +106,40 @@ skills_dir = os.path.join(project_dir, policy.get("target_directory", ".agents/s
 os.makedirs(skills_dir, exist_ok=True)
 
 trusted_catalog = {}
-if os.path.isfile(catalog_file):
-    try:
-        with open(catalog_file, "r", encoding="utf-8") as cf:
-            cat_data = json.load(cf)
-        for cs in cat_data.get("skills", []):
-            if "id" in cs and "sha256" in cs and "repo" in cs:
-                trusted_catalog[cs["id"]] = cs
-    except Exception:
-        pass
+for base_reg in [project_dir] + seen_regs:
+    for c_cand in (
+        catalog_file if base_reg == project_dir else os.path.join(base_reg, "skills.catalog.json"),
+        os.path.join(base_reg, ".agents", "skills.catalog.json"),
+    ):
+        if c_cand and os.path.isfile(c_cand):
+            try:
+                with open(c_cand, "r", encoding="utf-8") as cf:
+                    cat_data = json.load(cf)
+                for cs in cat_data.get("skills", []):
+                    if "id" in cs and "sha256" in cs and "repo" in cs and cs["id"] not in trusted_catalog:
+                        trusted_catalog[cs["id"]] = cs
+            except Exception:
+                pass
+
+# Charger également les micro-index de domaines vérifiés SHA-256 (skills-system / .agents/skills-index)
+trusted_domain_index = {}
+for base_reg in [project_dir] + seen_regs:
+    for idx_root in (
+        os.path.join(base_reg, "skills-system", "index", "domains"),
+        os.path.join(base_reg, ".agents", "skills-index", "index", "domains"),
+    ):
+        if os.path.isdir(idx_root):
+            for fn in sorted(os.listdir(idx_root)):
+                if not fn.endswith(".json"):
+                    continue
+                try:
+                    with open(os.path.join(idx_root, fn), "r", encoding="utf-8") as mf:
+                        mdata = json.load(mf)
+                    for ds in mdata.get("skills", []):
+                        if "id" in ds and "sha256" in ds and "path" in ds and ds["id"] not in trusted_domain_index:
+                            trusted_domain_index[ds["id"]] = ds
+                except Exception:
+                    pass
 
 raw_skills = lock.get("skills", [])
 normalized = []
@@ -116,7 +162,7 @@ COMMIT_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 
 scanner_path = shutil.which("skillspector")
 
-print(f"◈ Synchronisation Dexty 3.5.1 depuis {os.path.relpath(lock_file, project_dir)} ({len(normalized)} skill(s))")
+print(f"◈ Synchronisation Dexty 4.0.0 depuis {os.path.relpath(lock_file, project_dir)} ({len(normalized)} skill(s))")
 
 installed = 0
 failed = 0
@@ -164,22 +210,43 @@ for entry in normalized:
     dest_file = os.path.join(dest_dir, "SKILL.md")
 
     cat_entry = trusted_catalog.get(sid)
+    dom_entry = trusted_domain_index.get(sid)
     used_vendor = False
     skill_bytes = None
 
-    if not no_vendor and cat_entry and cat_entry.get("repo") == repo:
-        for base_dir in (project_dir, registry_dir):
-            cand = os.path.join(base_dir, "skills", sid, "SKILL.md")
-            if os.path.isfile(cand):
-                with open(cand, "rb") as vf:
-                    data = vf.read()
-                actual_sha256 = hashlib.sha256(data).hexdigest()
-                expected_sha256 = entry.get("sha256") or cat_entry.get("sha256")
-                if expected_sha256 and actual_sha256 == expected_sha256:
-                    skill_bytes = data
-                    used_vendor = True
-                    commit = cat_entry.get("commit", commit)
-                    break
+    if not no_vendor:
+        # 1. Vérification dans le catalogue curé (skills/<id>/SKILL.md)
+        if cat_entry and cat_entry.get("repo") == repo:
+            for base_dir in seen_regs:
+                cand = os.path.join(base_dir, "skills", sid, "SKILL.md")
+                if os.path.isfile(cand):
+                    with open(cand, "rb") as vf:
+                        data = vf.read()
+                    actual_sha256 = hashlib.sha256(data).hexdigest()
+                    expected_sha256 = entry.get("sha256") or cat_entry.get("sha256")
+                    if expected_sha256 and actual_sha256 == expected_sha256:
+                        skill_bytes = data
+                        used_vendor = True
+                        commit = cat_entry.get("commit", commit)
+                        break
+
+        # 2. Vérification dans le registre hiérarchique par domaines (skills-system/domains/...)
+        if not used_vendor and dom_entry and dom_entry.get("repo") == repo:
+            v_rel = entry.get("vendored_path") or dom_entry.get("path", "")
+            if v_rel and not v_rel.startswith("/") and ".." not in v_rel:
+                for base_dir in seen_regs:
+                    cand = os.path.join(base_dir, v_rel)
+                    if os.path.isfile(cand):
+                        with open(cand, "rb") as vf:
+                            data = vf.read()
+                        actual_sha256 = hashlib.sha256(data).hexdigest()
+                        expected_sha256 = entry.get("sha256") or dom_entry.get("sha256")
+                        if expected_sha256 and actual_sha256 == expected_sha256:
+                            skill_bytes = data
+                            used_vendor = True
+                            if dom_entry.get("commit"):
+                                commit = dom_entry["commit"]
+                            break
 
     if not used_vendor:
         if not COMMIT_RE.match(commit):

@@ -1,0 +1,104 @@
+{
+  "auth-implementation-patterns": {
+    "domain": "backend",
+    "subdomain": "auth-security-payments",
+    "secondary_domains": [],
+    "priority": 1,
+    "scope": "project-matched",
+    "stack_triggers": [
+      "auth",
+      "implementation",
+      "jwt",
+      "oauth2",
+      "rbac",
+      "authentification"
+    ]
+  },
+  "ui-a11y": {
+    "domain": "frontend",
+    "subdomain": "ui-ux-accessibility",
+    "secondary_domains": [],
+    "priority": 1,
+    "scope": "project-matched",
+    "stack_triggers": [
+      "ui",
+      "accessibility",
+      "wcag",
+      "audit",
+      "a11y",
+      "accessibilité",
+      "dashboard"
+    ]
+  },
+  "nextjs-best-practices": {
+    "domain": "frontend",
+    "subdomain": "react-nextjs",
+    "secondary_domains": [],
+    "priority": 1,
+    "scope": "project-matched",
+    "stack_triggers": [
+      "nextjs",
+      "next.js",
+      "app-router",
+      "dashboard",
+      "component"
+    ]
+  },
+  "fastapi-pro": {
+    "domain": "backend",
+    "subdomain": "python-backend",
+    "secondary_domains": [],
+    "priority": 1,
+    "scope": "project-matched",
+    "stack_triggers": [
+      "fastapi",
+      "python",
+      "pydantic",
+      "uvicorn",
+      "async",
+      "api"
+    ]
+  },
+  "docker-expert": {
+    "domain": "devops",
+    "subdomain": "containers-kubernetes",
+    "secondary_domains": [],
+    "priority": 1,
+    "scope": "project-matched",
+    "stack_triggers": [
+      "docker",
+      "dockerfile",
+      "compose",
+      "container",
+      "multi-stage"
+    ]
+  },
+  "prisma-expert": {
+    "domain": "backend",
+    "subdomain": "databases-orm-sql-nosql",
+    "secondary_domains": [],
+    "priority": 1,
+    "scope": "project-matched",
+    "stack_triggers": [
+      "prisma",
+      "orm",
+      "schema",
+      "postgresql",
+      "migration"
+    ]
+  },
+  "drizzle-orm-expert": {
+    "domain": "backend",
+    "subdomain": "databases-orm-sql-nosql",
+    "secondary_domains": [],
+    "priority": 1,
+    "scope": "project-matched",
+    "stack_triggers": [
+      "drizzle",
+      "orm",
+      "postgresql",
+      "sql",
+      "migration"
+    ]
+  }
+}

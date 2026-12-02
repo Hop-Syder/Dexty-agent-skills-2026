@@ -1,0 +1,382 @@
+{
+  "version": "2.0.0",
+  "updated_at": "2026-12-01",
+  "author": "@hopsyder — Nexus Partners",
+  "description": "Règles de routage hiérarchique par domaines et d'auto-détection de dépôt développeur pour Dexty.",
+  "loading_policy": {
+    "always_max": 3,
+    "simple_task_max": 3,
+    "complex_task_max": 5,
+    "project_registry_max": 26,
+    "project_registry_min": 8,
+    "exclude_on_demand_unless_explicit": true,
+    "prefer_project_matched_over_general": true,
+    "require_sha256": true
+  },
+  "domains": {
+    "frontend": {
+      "label": "Frontend, UI/UX, Design Systems & Mobile",
+      "micro_index": "index/domains/frontend.json",
+      "default_scope": "project-matched",
+      "default_agent": "workflow-ux-owner",
+      "subdomains": [
+        "react-nextjs",
+        "vue-angular-svelte-astro",
+        "css-tailwind-design-systems",
+        "ui-ux-accessibility",
+        "animation-3d-canvas",
+        "mobile-crossplatform",
+        "web-performance-seo-ui"
+      ]
+    },
+    "backend": {
+      "label": "Backend, APIs, Bases de données, Auth & Messaging",
+      "micro_index": "index/domains/backend.json",
+      "default_scope": "project-matched",
+      "default_agent": "build-dev-lead",
+      "subdomains": [
+        "api-rest-graphql-trpc",
+        "nodejs-typescript-backend",
+        "python-backend",
+        "jvm-dotnet-go-rust-php",
+        "databases-orm-sql-nosql",
+        "auth-security-payments",
+        "queues-messaging-realtime"
+      ]
+    },
+    "devops": {
+      "label": "DevOps, Containers, Cloud, CI/CD & Observabilité",
+      "micro_index": "index/domains/devops.json",
+      "default_scope": "project-matched",
+      "default_agent": "devops-release",
+      "subdomains": [
+        "containers-kubernetes",
+        "cicd-gitops-automation",
+        "cloud-aws-gcp-azure",
+        "observability-monitoring",
+        "linux-shell-infra-security"
+      ]
+    },
+    "data-science": {
+      "label": "Data Science, ML/DL, LLM/Agents/RAG & Data Engineering",
+      "micro_index": "index/domains/data-science.json",
+      "default_scope": "project-matched",
+      "default_agent": "data-ml",
+      "subdomains": [
+        "llm-agents-rag",
+        "ml-dl-training-eval",
+        "data-engineering-analytics",
+        "scientific-viz-stats",
+        "mlops-deployment"
+      ]
+    },
+    "qa-testing": {
+      "label": "Tests, QA, E2E, AppSec & Debugging/Performance",
+      "micro_index": "index/domains/qa-testing.json",
+      "default_scope": "project-matched",
+      "default_agent": "qa-evaluator",
+      "subdomains": [
+        "unit-tdd-testing",
+        "e2e-browser-automation",
+        "appsec-pentest-audit",
+        "performance-load-debugging"
+      ]
+    },
+    "product-architecture": {
+      "label": "Architecture Système, Revue de code, Specs & Git Workflow",
+      "micro_index": "index/domains/product-architecture.json",
+      "default_scope": "project-matched",
+      "default_agent": "product-manager",
+      "subdomains": [
+        "system-architecture-ddd",
+        "code-quality-review-refactor",
+        "planning-specs-git-workflow",
+        "product-strategy-analytics"
+      ]
+    },
+    "general-shared": {
+      "label": "Transverse, Documentation, Connecteurs SaaS, Marketing, Business & Personas",
+      "micro_index": "index/domains/general-shared.json",
+      "default_scope": "on-demand",
+      "default_agent": "project-memory",
+      "subdomains": [
+        "agent-skills-meta",
+        "documentation-knowledge",
+        "saas-integrations-automation",
+        "marketing-seo-growth",
+        "business-legal-finance",
+        "office-creative-media",
+        "personas-niche-misc"
+      ]
+    }
+  },
+  "project_detectors": [
+    {
+      "id": "nextjs",
+      "match": {
+        "files_glob": ["next.config.*"],
+        "package_deps": ["next"]
+      },
+      "domains": ["frontend"],
+      "subdomains": ["react-nextjs"],
+      "triggers": ["nextjs", "next.js", "react", "app-router", "vercel"],
+      "priority_skills": ["nextjs-best-practices", "nextjs-app-router-patterns", "react-best-practices", "composition-patterns"]
+    },
+    {
+      "id": "react",
+      "match": {
+        "package_deps": ["react", "react-dom"]
+      },
+      "domains": ["frontend"],
+      "subdomains": ["react-nextjs", "ui-ux-accessibility"],
+      "triggers": ["react", "tsx", "jsx", "hooks"],
+      "priority_skills": ["react-best-practices", "react-patterns", "frontend-ui-engineering"]
+    },
+    {
+      "id": "vue-angular-svelte-astro",
+      "match": {
+        "files_glob": ["angular.json", "svelte.config.*", "astro.config.*", "nuxt.config.*"],
+        "package_deps": ["vue", "nuxt", "@angular/core", "svelte", "@sveltejs/kit", "astro"]
+      },
+      "domains": ["frontend"],
+      "subdomains": ["vue-angular-svelte-astro"],
+      "triggers": ["vue", "angular", "svelte", "sveltekit", "astro", "nuxt"],
+      "priority_skills": ["angular", "sveltekit", "astro", "frontend-ui-engineering"]
+    },
+    {
+      "id": "tailwind-ui",
+      "match": {
+        "files_glob": ["tailwind.config.*", "components.json", "postcss.config.*"],
+        "package_deps": ["tailwindcss", "@tailwindcss/vite", "@radix-ui/react-dialog", "framer-motion", "gsap", "three"]
+      },
+      "domains": ["frontend"],
+      "subdomains": ["css-tailwind-design-systems", "ui-ux-accessibility", "animation-3d-canvas"],
+      "triggers": ["tailwind", "tailwindcss", "shadcn", "css", "design-system", "animation", "threejs"],
+      "priority_skills": ["tailwind-patterns", "tailwind-design-system", "shadcn", "frontend-design", "no-ai-design-slop"]
+    },
+    {
+      "id": "mobile",
+      "match": {
+        "files_glob": ["pubspec.yaml", "app.json", "android/build.gradle*", "ios/*.xcodeproj"],
+        "package_deps": ["react-native", "expo"]
+      },
+      "domains": ["frontend"],
+      "subdomains": ["mobile-crossplatform"],
+      "triggers": ["flutter", "react-native", "expo", "ios", "android", "mobile"],
+      "priority_skills": ["mobile-design", "react-native-architecture"]
+    },
+    {
+      "id": "nodejs-backend",
+      "match": {
+        "package_deps": ["express", "fastify", "hono", "@nestjs/core", "trpc", "@trpc/server", "graphql", "apollo-server", "@apollo/server", "zod"]
+      },
+      "domains": ["backend"],
+      "subdomains": ["nodejs-typescript-backend", "api-rest-graphql-trpc"],
+      "triggers": ["nodejs", "express", "fastify", "hono", "nestjs", "trpc", "graphql", "rest", "zod"],
+      "priority_skills": ["nodejs-backend-patterns", "nestjs-expert", "hono", "trpc-fullstack", "api-and-interface-design", "api-design-principles"]
+    },
+    {
+      "id": "fastapi-python",
+      "match": {
+        "files_glob": ["pyproject.toml", "requirements.txt", "manage.py", "Pipfile", "uv.lock"],
+        "python_deps": ["fastapi", "django", "flask", "starlette", "uvicorn", "sqlalchemy", "sqlmodel", "pydantic"]
+      },
+      "domains": ["backend"],
+      "subdomains": ["python-backend", "api-rest-graphql-trpc"],
+      "triggers": ["python", "fastapi", "django", "pydantic", "sqlalchemy", "rest"],
+      "priority_skills": ["fastapi-pro", "django-pro", "python-pro", "pydantic-models-py", "api-and-interface-design"]
+    },
+    {
+      "id": "jvm-dotnet-go-rust-php",
+      "match": {
+        "files_glob": ["go.mod", "Cargo.toml", "pom.xml", "build.gradle*", "*.csproj", "*.sln", "composer.json"],
+        "cargo_deps": ["tokio", "axum", "actix-web", "serde", "sqlx"],
+        "go_deps": ["gin-gonic", "fiber", "echo", "gorm", "chi"],
+        "composer_deps": ["laravel/framework", "symfony/framework-bundle"]
+      },
+      "domains": ["backend"],
+      "subdomains": ["jvm-dotnet-go-rust-php"],
+      "triggers": ["golang", "go", "rust", "java", "spring", "dotnet", "csharp", "php", "laravel"],
+      "priority_skills": ["java-pro", "systems-programming-rust-project"]
+    },
+    {
+      "id": "prisma",
+      "match": {
+        "files_glob": ["prisma/schema.prisma", "schema.prisma"],
+        "package_deps": ["prisma", "@prisma/client"]
+      },
+      "domains": ["backend"],
+      "subdomains": ["databases-orm-sql-nosql"],
+      "triggers": ["prisma", "postgresql", "postgres", "sql", "orm", "migration"],
+      "priority_skills": ["prisma-expert", "database-design", "postgres-best-practices"]
+    },
+    {
+      "id": "drizzle",
+      "match": {
+        "files_glob": ["drizzle.config.*"],
+        "package_deps": ["drizzle-orm", "drizzle-kit"]
+      },
+      "domains": ["backend"],
+      "subdomains": ["databases-orm-sql-nosql"],
+      "triggers": ["drizzle", "postgresql", "postgres", "sql", "orm", "migration"],
+      "priority_skills": ["drizzle-orm-expert", "database-design", "postgres-best-practices"]
+    },
+    {
+      "id": "supabase-postgres",
+      "match": {
+        "files_glob": ["supabase/config.toml", "alembic.ini"],
+        "dirs_glob": ["supabase", "migrations"],
+        "package_deps": ["@supabase/supabase-js", "@supabase/ssr", "pg", "postgres", "typeorm", "mongoose"],
+        "python_deps": ["supabase", "psycopg", "psycopg2", "psycopg2-binary", "asyncpg", "alembic", "pymongo", "redis"]
+      },
+      "domains": ["backend"],
+      "subdomains": ["databases-orm-sql-nosql"],
+      "triggers": ["supabase", "postgresql", "postgres", "sql", "database", "rls", "migration"],
+      "priority_skills": ["postgres-best-practices", "database-design", "postgresql"]
+    },
+    {
+      "id": "auth-payments-security",
+      "match": {
+        "package_deps": ["next-auth", "@auth/core", "better-auth", "@clerk/nextjs", "stripe", "jsonwebtoken", "jose", "passport"],
+        "python_deps": ["pyjwt", "python-jose", "passlib", "stripe", "authlib"]
+      },
+      "domains": ["backend", "qa-testing"],
+      "subdomains": ["auth-security-payments", "appsec-pentest-audit"],
+      "triggers": ["auth", "jwt", "oauth", "clerk", "stripe", "payment", "rbac", "security"],
+      "priority_skills": ["auth-implementation-patterns", "api-security-best-practices", "security-and-hardening", "security-threat-model"]
+    },
+    {
+      "id": "queues-realtime",
+      "match": {
+        "package_deps": ["bullmq", "inngest", "@upstash/qstash", "socket.io", "ws"],
+        "python_deps": ["celery", "dramatiq", "temporalio", "websockets"]
+      },
+      "domains": ["backend"],
+      "subdomains": ["queues-messaging-realtime"],
+      "triggers": ["queue", "bullmq", "celery", "inngest", "temporal", "kafka", "websocket", "worker"],
+      "priority_skills": ["bullmq-specialist", "inngest", "temporal-python-pro"]
+    },
+    {
+      "id": "docker-containers",
+      "match": {
+        "files_glob": ["Dockerfile", "Dockerfile.*", "docker-compose*.yml", "docker-compose*.yaml", "compose.yml", "compose.yaml", ".dockerignore", "Chart.yaml"],
+        "dirs_glob": ["k8s", "kubernetes", "helm"]
+      },
+      "domains": ["devops"],
+      "subdomains": ["containers-kubernetes"],
+      "triggers": ["docker", "dockerfile", "compose", "kubernetes", "k8s", "helm", "container"],
+      "priority_skills": ["docker-expert", "kubernetes-deployment"]
+    },
+    {
+      "id": "cicd-iac-cloud",
+      "match": {
+        "files_glob": [".gitlab-ci.yml", "*.tf", "Jenkinsfile", "vercel.json", "netlify.toml", "wrangler.toml", "fly.toml"],
+        "dirs_glob": [".github/workflows", "terraform", "infra"]
+      },
+      "domains": ["devops"],
+      "subdomains": ["cicd-gitops-automation", "cloud-aws-gcp-azure"],
+      "triggers": ["github-actions", "ci-cd", "cicd", "terraform", "vercel", "cloudflare", "deploy"],
+      "priority_skills": ["ci-cd-and-automation", "github-actions-templates", "agentic-actions-auditor", "shipping-and-launch"]
+    },
+    {
+      "id": "ai-agents-llm-ml",
+      "match": {
+        "files_glob": ["*.ipynb", "dbt_project.yml", "MLproject", "AGENTS.md", "CLAUDE.md"],
+        "python_deps": ["torch", "pytorch", "tensorflow", "scikit-learn", "sklearn", "pandas", "polars", "numpy", "transformers", "langchain", "langgraph", "crewai", "pydantic-ai", "openai", "anthropic", "google-genai", "mlflow", "dbt-core", "mcp"],
+        "package_deps": ["langchain", "@langchain/core", "ai", "openai", "@anthropic-ai/sdk", "@modelcontextprotocol/sdk"]
+      },
+      "domains": ["data-science"],
+      "subdomains": ["llm-agents-rag", "ml-dl-training-eval", "data-engineering-analytics"],
+      "triggers": ["llm", "rag", "agent", "langchain", "langgraph", "mcp", "pytorch", "sklearn", "mlops", "pandas", "dbt"],
+      "priority_skills": ["rag-engineer", "llm-app-patterns", "ai-agents-architect", "ml-engineer"]
+    },
+    {
+      "id": "testing-qa",
+      "match": {
+        "files_glob": ["playwright.config.*", "vitest.config.*", "jest.config.*", "cypress.config.*", "pytest.ini", "conftest.py"],
+        "package_deps": ["@playwright/test", "playwright", "vitest", "jest", "cypress", "@testing-library/react"],
+        "python_deps": ["pytest", "playwright", "hypothesis"]
+      },
+      "domains": ["qa-testing"],
+      "subdomains": ["unit-tdd-testing", "e2e-browser-automation"],
+      "triggers": ["pytest", "jest", "vitest", "playwright", "cypress", "e2e", "tdd", "testing"],
+      "priority_skills": ["test-driven-development", "testing-patterns", "e2e-testing", "playwright-skill"]
+    }
+  ],
+  "intent_detectors": {
+    "frontend": {
+      "keywords": ["frontend", "react", "next.js", "nextjs", "vue", "angular", "svelte", "astro", "css", "tailwind", "ui", "ux", "composant", "component", "page", "responsive", "design system", "accessibilité", "accessibility", "wcag", "a11y", "animation", "gsap", "threejs", "mobile", "flutter", "react native", "expo", "shadcn", "formulaire", "bouton", "dashboard"],
+      "subdomains": {
+        "react-nextjs": ["react", "next", "nextjs", "next.js", "app router", "rsc", "zustand", "tanstack"],
+        "vue-angular-svelte-astro": ["vue", "nuxt", "angular", "svelte", "sveltekit", "astro"],
+        "css-tailwind-design-systems": ["tailwind", "css", "shadcn", "radix", "design system", "token", "theme", "dark mode"],
+        "ui-ux-accessibility": ["ui", "ux", "a11y", "accessibilité", "accessibility", "wcag", "screen reader", "wireframe", "ergonomie"],
+        "animation-3d-canvas": ["animation", "gsap", "animejs", "three", "threejs", "3d", "webgl", "shader", "lottie", "spline", "canvas"],
+        "mobile-crossplatform": ["mobile", "flutter", "react native", "expo", "ios", "android", "swift", "kotlin", "jetpack"],
+        "web-performance-seo-ui": ["lighthouse", "core web vitals", "lcp", "cls", "web performance", "bundle size", "ssr"]
+      }
+    },
+    "backend": {
+      "keywords": ["backend", "api", "rest", "graphql", "trpc", "endpoint", "route", "serveur", "server", "express", "fastify", "nestjs", "hono", "fastapi", "django", "flask", "base de données", "database", "bdd", "sql", "postgres", "postgresql", "mysql", "prisma", "drizzle", "supabase", "mongodb", "redis", "migration", "schéma", "schema", "auth", "authentification", "jwt", "oauth", "rbac", "permissions", "paiement", "payment", "stripe", "queue", "worker", "bullmq", "celery", "websocket", "grpc", "microservice"],
+      "subdomains": {
+        "api-rest-graphql-trpc": ["api", "rest", "graphql", "trpc", "openapi", "swagger", "grpc", "endpoint", "pagination"],
+        "nodejs-typescript-backend": ["node", "nodejs", "express", "fastify", "nestjs", "hono", "bun", "deno"],
+        "python-backend": ["fastapi", "django", "flask", "pydantic", "sqlalchemy", "python api"],
+        "jvm-dotnet-go-rust-php": ["java", "spring", "dotnet", ".net", "c#", "golang", "go", "rust", "php", "laravel"],
+        "databases-orm-sql-nosql": ["sql", "postgres", "postgresql", "prisma", "drizzle", "supabase", "database", "bdd", "migration", "orm", "index", "nosql", "mongodb", "cosmos", "rls"],
+        "auth-security-payments": ["auth", "jwt", "oauth", "oidc", "clerk", "auth0", "rbac", "permissions", "stripe", "payment", "paiement", "billing", "webhook", "gdpr", "rgpd"],
+        "queues-messaging-realtime": ["queue", "bullmq", "celery", "inngest", "qstash", "kafka", "servicebus", "eventhub", "temporal", "websocket", "realtime"]
+      }
+    },
+    "devops": {
+      "keywords": ["devops", "docker", "dockerfile", "compose", "kubernetes", "k8s", "helm", "terraform", "ansible", "pulumi", "iac", "ci/cd", "cicd", "github actions", "gitlab", "argocd", "gitops", "déploiement", "deploy", "aws", "gcp", "azure", "cloudflare", "vercel", "netlify", "nginx", "linux", "bash", "shell", "tmux", "monitoring", "grafana", "prometheus", "observability", "jaeger", "opentelemetry", "secrets", "vault"],
+      "subdomains": {
+        "containers-kubernetes": ["docker", "container", "kubernetes", "k8s", "helm", "pod", "kubestellar"],
+        "cicd-gitops-automation": ["ci/cd", "cicd", "github actions", "gitlab", "gitops", "argocd", "pipeline", "deploy", "vercel", "netlify"],
+        "cloud-aws-gcp-azure": ["aws", "gcp", "azure", "cloudflare", "lambda", "serverless", "cloud run", "s3", "blob"],
+        "observability-monitoring": ["monitoring", "observability", "grafana", "prometheus", "tracing", "opentelemetry", "slo", "sli", "datadog", "sentry", "pagerduty"],
+        "linux-shell-infra-security": ["linux", "bash", "shell", "tmux", "ssh", "secrets", "vault", "varlock", "hardening"]
+      }
+    },
+    "data-science": {
+      "keywords": ["data science", "machine learning", "ml", "deep learning", "dl", "pytorch", "tensorflow", "sklearn", "scikit-learn", "pandas", "polars", "numpy", "pipeline ml", "mlops", "mlflow", "hugging face", "huggingface", "llm", "rag", "embedding", "vector", "langchain", "langgraph", "crewai", "agent ia", "ai agent", "fine-tuning", "eval", "évaluation modèle", "dbt", "bigquery", "snowflake", "spark", "airflow", "plotly", "matplotlib", "seaborn", "statsmodels", "notebook"],
+      "subdomains": {
+        "llm-agents-rag": ["llm", "rag", "embedding", "vector", "langchain", "langgraph", "crewai", "pydantic-ai", "agent ia", "prompt caching", "mcp"],
+        "ml-dl-training-eval": ["ml", "machine learning", "deep learning", "pytorch", "scikit-learn", "sklearn", "fine-tuning", "hugging face", "eval", "benchmark", "classification", "régression"],
+        "data-engineering-analytics": ["etl", "elt", "dbt", "bigquery", "snowflake", "spark", "airflow", "polars", "pandas", "data pipeline", "data warehouse", "lakehouse"],
+        "scientific-viz-stats": ["matplotlib", "seaborn", "plotly", "statsmodels", "networkx", "scanpy", "d3", "kpi", "visualization", "statistiques"],
+        "mlops-deployment": ["mlops", "mlflow", "kubeflow", "trackio", "model registry", "serving", "inference"]
+      }
+    },
+    "qa-testing": {
+      "keywords": ["test", "tests", "tdd", "unit test", "test unitaire", "integration test", "e2e", "playwright", "cypress", "pytest", "jest", "vitest", "qa", "qualité", "coverage", "couverture", "sécurité", "security", "owasp", "xss", "sqli", "pentest", "vulnérabilité", "vulnerability", "sast", "semgrep", "audit sécurité", "menaces", "threat", "debug", "bug", "stack trace", "performance", "profiling", "benchmark", "load test", "k6"],
+      "subdomains": {
+        "unit-tdd-testing": ["unit", "tdd", "jest", "vitest", "pytest", "mock", "pairwise", "coverage"],
+        "e2e-browser-automation": ["e2e", "playwright", "cypress", "browser", "screen reader", "webapp testing"],
+        "appsec-pentest-audit": ["security", "sécurité", "owasp", "xss", "sqli", "pentest", "audit", "vulnerability", "sast", "semgrep", "csrf", "traversal", "threat", "menaces", "stride"],
+        "performance-load-debugging": ["debug", "bug", "error", "incident", "profiling", "performance", "k6", "load test", "memory leak", "bottleneck"]
+      }
+    },
+    "product-architecture": {
+      "keywords": ["architecture", "design", "ddd", "domain-driven", "microservices", "saga", "cqrs", "event sourcing", "c4", "adr", "clean code", "refactor", "refactoring", "code review", "revue de code", "tech debt", "dette technique", "plan", "planning", "spec", "estimation", "git", "pr", "pull request", "branch", "commit", "product", "ab test", "analytics"],
+      "subdomains": {
+        "system-architecture-ddd": ["architecture", "ddd", "microservices", "saga", "cqrs", "event sourcing", "c4", "monorepo", "system design", "domaine"],
+        "code-quality-review-refactor": ["clean code", "refactor", "review", "revue", "lint", "simplify", "tech debt", "solid"],
+        "planning-specs-git-workflow": ["plan", "spec", "git", "pr", "pull request", "branch", "commit", "changelog", "estimation", "worktree", "mvp"],
+        "product-strategy-analytics": ["ab test", "funnel", "retention", "north star", "posthog", "mixpanel", "okr", "product"]
+      }
+    },
+    "general-shared": {
+      "keywords": ["documentation", "readme", "wiki", "mermaid", "diagramme", "skill", "prompt", "mémoire", "obsidian", "notion", "slack", "jira", "linear", "hubspot", "salesforce", "stripe automation", "marketing", "seo", "copywriting", "cro", "pricing", "pdf", "excel", "xlsx", "docx", "pptx", "libreoffice", "juridique", "finance", "persona"],
+      "subdomains": {
+        "agent-skills-meta": ["skill", "prompt engineering", "context window", "memory", "mcp", "claude code", "antigravity"],
+        "documentation-knowledge": ["readme", "wiki", "documentation", "mermaid", "api docs", "openapi", "obsidian", "technical writing"],
+        "saas-integrations-automation": ["automation", "zapier", "make", "n8n", "slack", "notion", "airtable", "hubspot", "salesforce", "jira", "linear", "gmail", "calendar"],
+        "marketing-seo-growth": ["seo", "referencement", "marketing", "copywriting", "ads", "cro", "landing page", "newsletter", "social media", "growth"],
+        "business-legal-finance": ["legal", "juridique", "contract", "gdpr", "compliance", "finance", "accounting", "tax", "invoice", "hr"],
+        "office-creative-media": ["pdf", "docx", "xlsx", "pptx", "libreoffice", "video", "audio", "image", "svg", "canvas", "figma"],
+        "personas-niche-misc": ["persona", "karpathy", "lecun", "socrates", "game development"]
+      }
+    }
+  }
+}

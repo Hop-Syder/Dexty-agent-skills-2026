@@ -1,9 +1,9 @@
-# Guide d'installation — Dexty 3.5.1
+# Guide d'installation — Dexty 4.0.0
 
 ## 1. Installation rapide dans un projet existant
 
 ```bash
-# Cloner le registre Dexty 3.5.1
+# Cloner le registre Dexty 4.0.0
 git clone https://github.com/Hop-Syder/Dexty-agent-skills-2026.git ~/Dexty-agent-skills-2026
 
 # Installer Dexty et lancer immédiatement l'onboarding interactif (7 questions)
@@ -15,19 +15,22 @@ Si vous souhaitez installer la structure sans lancer le questionnaire immédiate
 ```bash
 ~/Dexty-agent-skills-2026/install.sh /chemin/vers/mon-projet --skip-onboard
 # Puis plus tard :
-bash /chemin/vers/mon-projet/tools/onboard.sh /chemin/vers/mon-projet
+cd /chemin/vers/mon-projet
+./dexty init        # ou ./dexty route --mount pour l'Auto-Discovery automatique
 ```
 
 ## 2. Ce que fait `install.sh`
 
-1. Copie sans écraser l'existant :
-   - `VERSION` (`3.5.1`)
+1. Copie sans écraser l'existant (~2,2 Mo seulement, sans jamais copier les 65 Mo de domaines bruts) :
+   - `VERSION` (`4.0.0`)
    - `agents/` (les 8 fiches `01-` à `08-`)
    - `docs/super-agent/` (`MAPPING.md`, `SOURCES.md`, `EVALUATION.md`)
-   - `.project-memory/` (templates vierges avec marqueur `DEXTY_TEMPLATE_UNCONFIGURED` et règles de sécurité dans `ERRORS.md`)
+   - `.project-memory/` (templates vierges avec marqueur `DEXTY_TEMPLATE_UNCONFIGURED`, règles de sécurité dans `ERRORS.md` et schéma PostgreSQL durci RLS dans `db/schema.sql`)
+   - `security/policy.json` et `.claude/hooks/security-guard.sh` (garde-fous Zero-Trust `PreToolUse` / `PostToolUse` et RBAC par agent)
    - `.claude/hooks/memory-wake.sh`, `.claude/commands/resume.md` et `.claude/settings.json`
-   - `tools/` (`onboard.sh`, `skills-sync.sh`, `skills-check.sh`) et les délégateurs racine
-   - `skills/` (48 résumés opérationnels vérifiés par `SHA-256`) et `skills.catalog.json`
+   - `tools/` (`dexty-cli.py`, `onboard.sh`, `skills-route.sh`, `skills-sync.sh`, `skills-check.sh`, `security-scan.sh`) et l'orchestrateur `./dexty`
+   - `.agents/skills-index/` (index hiérarchique léger des 1 504 skills unifiés) et `skills.catalog.json` (48 résumés opérationnels vérifiés par `SHA-256` dans le registre)
+   - `.git/hooks/pre-commit` (activé automatiquement si le dossier cible est un dépôt Git)
 2. Complète `AGENTS.md` et `CLAUDE.md` de manière strictement idempotente (aucune duplication en cas de ré-exécution).
 3. Ne copie aucun `skills.lock` pré-armé : le fichier `.agents/skills.lock` du projet est généré exclusivement par `tools/onboard.sh`.
 

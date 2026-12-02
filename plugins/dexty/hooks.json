@@ -1,0 +1,24 @@
+{
+  "dexty-zero-trust-guard": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./hooks/agy-session-start.sh",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file|read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/agy-pre-tool.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

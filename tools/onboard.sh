@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tools/onboard.sh — Onboarding contextuel en 7 questions (Dexty 3.5.1)
+# tools/onboard.sh — Onboarding contextuel en 7 questions (Dexty 4.0.0)
 # Sélectionne les skills pertinents depuis skills.catalog.json,
 # génère .agents/skills.lock (avec commit SHA + SHA-256) et remplit .project-memory/MAP.md.
 # Zéro interpolation de code : toutes les entrées passent par os.environ (AUD-004).
@@ -53,7 +53,7 @@ if [ ! -f "$CATALOG" ]; then
 fi
 
 hr
-say "Bienvenue dans ${BOLD}Dexty 3.5.1 — Super-Agent Fullstack Delivery (Nexus Partners)${RESET}."
+say "Bienvenue dans ${BOLD}Dexty 4.0.0 — Super-Agent Fullstack Delivery (Nexus Partners)${RESET}."
 say "Réponds à ces 7 questions pour configurer la mémoire du projet et verrouiller les skills utiles."
 echo ""
 
@@ -91,6 +91,8 @@ say "Sélection contextuelle et génération atomique de .agents/skills.lock…"
 
 mkdir -p "$(dirname "$LOCK_FILE")"
 
+export DEXTY_PROJECT_DIR="$PROJECT_DIR"
+export DEXTY_REGISTRY_DIR="$REGISTRY_DIR"
 export DEXTY_PROJECT_NAME="$PROJECT_NAME"
 export DEXTY_PROJECT_DESC="$PROJECT_DESC"
 export DEXTY_PROJECT_STACK="$PROJECT_STACK"
@@ -104,9 +106,11 @@ export DEXTY_MAP_FILE="$MAP_FILE"
 export DEXTY_FORCE_MAP="$FORCE_FLAG"
 
 COUNT=$(python3 - <<'PYEOF'
-import json, os, tempfile
+import json, os, sys, tempfile
 from datetime import datetime, timezone
 
+proj_dir  = os.environ["DEXTY_PROJECT_DIR"]
+reg_dir   = os.environ["DEXTY_REGISTRY_DIR"]
 name      = os.environ.get("DEXTY_PROJECT_NAME", "Mon Projet").strip() or "Mon Projet"
 desc      = os.environ.get("DEXTY_PROJECT_DESC", "").strip()
 stack     = os.environ.get("DEXTY_PROJECT_STACK", "").strip()
@@ -119,106 +123,136 @@ lock_path = os.environ["DEXTY_LOCK_FILE"]
 
 combined = f"{desc} {stack} {features}".lower()
 
-with open(cat_path, "r", encoding="utf-8") as f:
-    catalog = json.load(f)
+# Localiser le moteur de routage hiérarchique (skills-system ou .agents/skills-index)
+resolver_module = None
+sys_dir_found = None
+cand_roots = [proj_dir, reg_dir]
+settings_p = os.path.join(proj_dir, ".claude", "settings.json")
+if os.path.isfile(settings_p):
+    try:
+        st = json.load(open(settings_p, "r", encoding="utf-8"))
+        env_reg = st.get("env", {}).get("AGENT_SKILLS_REGISTRY")
+        if env_reg:
+            cand_roots.insert(0, env_reg)
+    except Exception:
+        pass
 
-skills = catalog.get("skills", [])
+for cr in cand_roots:
+    for sub in ("skills-system", os.path.join(".agents", "skills-index")):
+        sd = os.path.join(cr, sub)
+        rp = os.path.join(sd, "runtime", "resolve_skills.py")
+        if os.path.isfile(rp) and os.path.isfile(os.path.join(sd, "index", "domain-routing.json")):
+            sys.path.insert(0, os.path.dirname(rp))
+            import resolve_skills as resolver_module  # type: ignore
+            sys_dir_found = sd
+            break
+    if resolver_module:
+        break
 
-def score_skill(s):
-    sc = 0
-    for t in s.get("triggers", []):
-        if t.lower() in combined:
-            sc += 10
-    for tag in s.get("tags", []):
-        if tag.lower() in combined:
-            sc += 5
-    return sc
-
-selected_ids = {
-    "documentation-and-adrs", "context-engineering", "doubt-driven-development",
-    "dispatching-parallel-agents", "subagent-driven-development",
-    "spec-driven-development", "planning-and-task-breakdown", "incremental-implementation"
+auto_discovery_meta = {
+    "engine": "hierarchical-domain-router-v2" if resolver_module else "catalog-fallback-v1",
+    "detectors": [],
+    "active_domains": [],
+    "active_subdomains": [],
+    "files_scanned": 0,
 }
 
-for s in skills:
-    if score_skill(s) >= 5:
-        selected_ids.add(s["id"])
-
-if horizon == "1":
-    selected_ids -= {
-        "security-awareness", "agentic-actions-auditor", "brand-guidelines",
-        "canvas-design", "composition-patterns", "xlsx"
-    }
-elif horizon == "3":
-    selected_ids.update({
-        "security-threat-model", "security-best-practices", "differential-review",
-        "security-awareness", "observability-and-instrumentation",
-        "performance-optimization", "agentic-actions-auditor", "postgres-best-practices"
-    })
-
-if public:
-    selected_ids.update({
-        "security-and-hardening", "security-threat-model",
-        "security-best-practices", "differential-review"
-    })
-
-if sensitive:
-    selected_ids.update({
-        "security-and-hardening", "security-threat-model",
-        "security-best-practices", "differential-review", "security-awareness"
-    })
-
-stack_l = stack.lower()
-feat_l = features.lower()
-
-if any(x in stack_l for x in ("react", "next", "nextjs", "next.js")):
-    selected_ids.update({"react-best-practices", "composition-patterns", "frontend-ui-engineering"})
-    if any(x in stack_l for x in ("vercel", "nextjs", "next.js")):
-        selected_ids.add("vercel-deploy")
-
-if any(x in stack_l for x in ("postgres", "postgresql", "supabase", "sql")):
-    selected_ids.add("postgres-best-practices")
-
-if any(x in feat_l for x in ("test", "tdd", "qualité", "quality", "coverage")):
-    selected_ids.add("test-driven-development")
-
-if any(x in feat_l for x in ("ci", "cd", "pipeline", "github actions", "devops")):
-    selected_ids.update({"ci-cd-and-automation", "shipping-and-launch"})
-
-if any(x in feat_l for x in ("monitoring", "log", "métrique", "metric", "alert")):
-    selected_ids.add("observability-and-instrumentation")
-
-valid_ids = {s["id"] for s in skills}
-selected_ids &= valid_ids
+with open(cat_path, "r", encoding="utf-8") as f:
+    catalog = json.load(f)
+skills = catalog.get("skills", [])
+cat_by_id = {s["id"]: s for s in skills}
 
 today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 selected_list = []
 
-for s in skills:
-    if s["id"] in selected_ids:
-        selected_list.append({
-            "id": s["id"],
-            "agent": s["agent"],
-            "source": s["source"],
-            "repo": s["repo"],
-            "path": s["path"],
-            "entrypoint": f"{s['path']}/SKILL.md",
-            "commit": s["commit"],
-            "sha256": s["sha256"],
-            "vendored_path": s.get("vendored_path", f"skills/{s['id']}/SKILL.md"),
-            "local_path": f".agents/skills/{s['id']}",
-            "selected_at": today,
-            "installed_at": None,
-            "scan_status": "PENDING",
-            "scan_score": None
-        })
+if resolver_module and sys_dir_found:
+    res = resolver_module.resolve(
+        system_dir=sys_dir_found,
+        project_dir=proj_dir,
+        intent=f"{desc} {stack} {features}",
+        max_skills=24,
+        include_always=True,
+        horizon=horizon if horizon in ("1", "2", "3") else "2",
+        public_app=public,
+        sensitive_data=sensitive,
+        onboarding_mode=True,
+    )
+    auto_discovery_meta.update({
+        "detectors": res["detected_detectors"],
+        "active_domains": res["active_domains"],
+        "active_subdomains": res["active_subdomains"],
+        "files_scanned": res["files_scanned"],
+    })
+    for rs in resolver_module.to_lock_entries(res["skills"], fallback_commit="19ebb2117424e992d4c298ba39d61815a1ae7994"):
+        # Garantir commit SHA (40 hex) sur les skills curés + conserver les meilleurs skills de domaines auto-détectés
+        if rs["id"] in cat_by_id:
+            cs = cat_by_id[rs["id"]]
+            rs["commit"] = cs["commit"]
+            rs["sha256"] = cs["sha256"]
+            rs["repo"] = cs["repo"]
+            rs["path"] = cs["path"]
+            rs["entrypoint"] = f"{cs['path']}/SKILL.md"
+            rs["vendored_path"] = cs.get("vendored_path", f"skills/{cs['id']}/SKILL.md")
+            rs["source"] = cs["source"]
+        selected_list.append(rs)
+
+# Fallback / Garantie du socle minimal (14+ skills vérifiés) si projet vide sans manifestes
+if len(selected_list) < 14:
+    existing_ids = {x["id"] for x in selected_list}
+    base_ids = {
+        "documentation-and-adrs", "context-engineering", "doubt-driven-development",
+        "dispatching-parallel-agents", "subagent-driven-development",
+        "spec-driven-development", "planning-and-task-breakdown", "incremental-implementation"
+    }
+    for s in skills:
+        sc = sum(10 for t in s.get("triggers", []) if t.lower() in combined) + sum(5 for tg in s.get("tags", []) if tg.lower() in combined)
+        if sc >= 5:
+            base_ids.add(s["id"])
+    if public or sensitive:
+        base_ids.update({"security-and-hardening", "security-threat-model", "security-best-practices", "differential-review"})
+    if horizon == "3":
+        base_ids.update({"observability-and-instrumentation", "performance-optimization", "agentic-actions-auditor", "postgres-best-practices"})
+    stack_l = stack.lower()
+    if any(x in stack_l for x in ("react", "next", "nextjs", "next.js")):
+        base_ids.update({"react-best-practices", "composition-patterns", "frontend-ui-engineering"})
+        if any(x in stack_l for x in ("vercel", "nextjs", "next.js")):
+            base_ids.add("vercel-deploy")
+    if any(x in stack_l for x in ("postgres", "postgresql", "supabase", "sql")):
+        base_ids.add("postgres-best-practices")
+    if horizon == "1":
+        base_ids -= {"security-awareness", "agentic-actions-auditor", "brand-guidelines", "canvas-design", "composition-patterns", "xlsx"}
+    for s in skills:
+        if s["id"] in base_ids and s["id"] not in existing_ids:
+            selected_list.append({
+                "id": s["id"],
+                "agent": s["agent"],
+                "source": s["source"],
+                "repo": s["repo"],
+                "path": s["path"],
+                "entrypoint": f"{s['path']}/SKILL.md",
+                "commit": s["commit"],
+                "sha256": s["sha256"],
+                "vendored_path": s.get("vendored_path", f"skills/{s['id']}/SKILL.md"),
+                "local_path": f".agents/skills/{s['id']}",
+                "selected_at": today,
+                "installed_at": None,
+                "scan_status": "PENDING",
+                "scan_score": None
+            })
+            existing_ids.add(s["id"])
+
+# Si tous les skills sélectionnés proviennent du socle sans auto-détection de repo spécifique, s'assurer que commit est 40 hex quand disponible
+for item in selected_list:
+    if not item.get("commit") and item["id"] in cat_by_id:
+        item["commit"] = cat_by_id[item["id"]]["commit"]
 
 lock_data = {
-    "version": "3.5.1",
-    "orchestrator": "Dexty 3.5.1",
+    "version": "4.0.0",
+    "orchestrator": "Dexty 4.0.0",
     "organization": "Nexus Partners",
     "generated_at": datetime.now(timezone.utc).isoformat(),
     "project": name,
+    "auto_discovery": auto_discovery_meta,
     "policy": {
         "strict_locking": True,
         "auto_update": False,
@@ -280,7 +314,7 @@ if not constraints:
 
 content = f"""<!--
   MAP.md — Carte mentale du projet
-  Générée par tools/onboard.sh (Dexty 3.5.1) le {today}
+  Générée par tools/onboard.sh (Dexty 4.0.0) le {today}
   @hopsyder — Nexus Partners
 -->
 
@@ -337,7 +371,7 @@ fi
 
 echo ""
 hr
-say "${BOLD}${GREEN}Félicitations ! Votre environnement Dexty 3.5.1 est prêt.${RESET}"
+say "${BOLD}${GREEN}Félicitations ! Votre environnement Dexty 4.0.0 est prêt.${RESET}"
 echo ""
 echo -e "${BOLD}${CYAN}Vos 8 Agents Chefs sont prêts à être appelés avec @ :${RESET}"
 echo -e "  ${BOLD}① Product Manager${RESET}      → ${GREEN}@agents/01-product-manager.md${RESET}  (Spécifications & cadrage)"

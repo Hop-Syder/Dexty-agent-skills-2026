@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# dexty — Point d'entrée CLI unifié Dexty (doctor, plan, route, audit, gate, init, status)
+# @hopsyder — Nexus Partners
+set -euo pipefail
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec python3 "$ROOT_DIR/tools/dexty-cli.py" "$@"

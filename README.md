@@ -7,13 +7,14 @@
   <h3>Un framework open source d'agents de code à mémoire persistante</h3>
 
   <p>
-    <b>Sélection contextuelle</b> · <b>Verrouillage déterministe (SHA-1 & SHA-256)</b> · <b>Mémoire projet relue à chaque session</b> · <b>Évaluation QA indépendante</b>
+    <b>Routage Hiérarchique & Auto-Discovery</b> · <b>Architecture Zero-Trust (PreToolUse / RBAC / RLS)</b> · <b>Verrouillage SHA-256</b> · <b>Évaluation QA Indépendante</b>
   </p>
 
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/licence-AGPL--3.0-blue.svg" alt="Licence AGPL-3.0" /></a>
-    <a href="VERSION"><img src="https://img.shields.io/badge/version-3.5.1-10232E.svg" alt="Version 3.5.1" /></a>
+    <a href="VERSION"><img src="https://img.shields.io/badge/version-4.0.0-10232E.svg" alt="Version 4.0.0" /></a>
     <a href="skills.catalog.json"><img src="https://img.shields.io/badge/skills_catalogue-48_v%C3%A9rifi%C3%A9s-E39A2D.svg" alt="48 skills dans le catalogue" /></a>
+    <a href="skills-system/index/domain-routing.json"><img src="https://img.shields.io/badge/index_domaines-1504_SHA--256-2EA043.svg" alt="1504 skills indexés par domaines" /></a>
     <a href="agents/"><img src="https://img.shields.io/badge/agents-8_sp%C3%A9cialis%C3%A9s-orange.svg" alt="8 agents" /></a>
   </p>
 </div>
@@ -27,14 +28,16 @@ Les agents de code actuels (Claude Code, Codex, Cursor, VS Code Copilot) sont ef
 3. **Mises à jour sauvages** — Télécharger un skill tiers sur `main` sans contrôle d'intégrité expose le projet aux régressions et aux injections de prompt.
 4. **Auto-évaluation biaisée** — L'agent qui produit le code est le même qui juge son travail.
 
-## La solution Dexty 3.5.1
+## La solution Dexty 4.0.0
 
-**Dexty Agent Skills** structure le cycle de développement autour de 4 mécanismes vérifiables :
+**Dexty Agent Skills** accompagne le développeur pour construire son projet dans les règles de l'art autour de **6 mécanismes vérifiables** :
 
-- **Mémoire persistante (`.project-memory/`)** — Livrée sous forme de templates vierges (`MAP.md`, `STATE.md`, `REFUSALS.md`, `ERRORS.md`, `DECISIONS.md`, `SUCCESSES.md`), remplie lors de l'onboarding et relue automatiquement au démarrage de session via `.claude/hooks/memory-wake.sh`.
-- **Sélection contextuelle (`tools/onboard.sh`)** — Un questionnaire en 7 questions sélectionne entre 14 et 26 skills pertinents parmi les 48 du catalogue (`skills.catalog.json`).
-- **Verrouillage déterministe (`tools/skills-sync.sh`)** — Génère `.agents/skills.lock` avec le commit SHA amont (40 caractères) et l'empreinte cryptographique `SHA-256` de chaque skill. Tout échec de téléchargement, d'empreinte ou de politique de sécurité provoque un arrêt franc (`exit 1`), sans jamais fabriquer de fichier de substitution.
-- **Juge QA séparé (`agents/06-qa-evaluator.md`)** — Sépare strictement les rôles d'exécution et d'évaluation selon la grille de [`docs/EVALUATION.md`](docs/EVALUATION.md).
+- **Mémoire persistante (`.project-memory/`)** — Livrée sous forme de templates vierges (`MAP.md`, `STATE.md`, `REFUSALS.md`, `ERRORS.md`, `DECISIONS.md`, `SUCCESSES.md` + schéma PostgreSQL durci `FORCE ROW LEVEL SECURITY`), remplie lors de l'onboarding et relue automatiquement au démarrage via `.claude/hooks/memory-wake.sh` ou `./wake.sh`.
+- **Routage hiérarchique & Auto-Discovery (`skills-system/` & `./dexty route`)** — Combine les 48 du catalogue (`skills.catalog.json`) et 7 micro-index par domaines (`1 504` skills unifiés avec empreintes `SHA-256`). Scanne automatiquement les manifestes du repo (`package.json`, `next.config.*`, `pyproject.toml`, `requirements.txt`, `prisma/schema.prisma`, `drizzle.config.*`, `supabase/`, `Dockerfile`, etc.) pour monter chirurgicalement les skills adaptés dans `.agents/skills/` sans jamais copier les 65 Mo de domaines.
+- **Architecture de sécurité Zero-Trust (`security/policy.json` & `.claude/hooks/security-guard.sh`)** — Hooks actifs `PreToolUse` et `PostToolUse` bloquant en temps réel (`exit 2`) les fuites de secrets en clair, l'accès à `.env`, les commandes shell destructrices (`curl|bash`, `rm -rf`, `git push --force`), les injections de prompt indirectes et appliquant le RBAC par agent.
+- **Scanner SAST / Secrets / SQL RLS & Hook Git `pre-commit` (`./security-scan.sh`)** — Inspecte en `< 1s` les fichiers suivis ou *staged* avant chaque commit et refuse toute clé exposée, pattern dangereux (`eval`, `os.system`, `shell=True`) ou table PostgreSQL sans `ENABLE ROW LEVEL SECURITY`.
+- **Verrouillage déterministe (`tools/skills-sync.sh`)** — Génère `.agents/skills.lock` avec le commit SHA amont (40 caractères) et l'empreinte cryptographique `SHA-256` de chaque skill. Tout échec provoque un arrêt franc (`exit 1`), sans jamais fabriquer de fichier de substitution.
+- **Orchestrateur CLI & Juge QA séparé (`./dexty` & `agents/06-qa-evaluator.md`)** — Commandes unifiées `./dexty doctor`, `./dexty plan`, `./dexty route`, `./dexty audit` et `./dexty gate`, avec séparation technique stricte entre l'exécutant (`04-build-dev-lead`) et le juge indépendant (`06-qa-evaluator`, physiquement bloqué en écriture sur `src/*`).
 
 ## Les 8 agents spécialisés
 
@@ -60,9 +63,12 @@ git clone https://github.com/Hop-Syder/Dexty-agent-skills-2026.git ~/Dexty-agent
 # 2. Installer Dexty dans votre projet et lancer l'onboarding (7 questions)
 ~/Dexty-agent-skills-2026/install.sh /chemin/vers/mon-projet --onboard
 
-# 3. Ouvrir votre projet avec Claude Code (ou Cursor / Codex / VS Code)
+# 3. Piloter le projet avec l'orchestrateur CLI Dexty
 cd /chemin/vers/mon-projet
-claude
+./dexty doctor                                         # Diagnostic architectural & sécurité (/100)
+./dexty plan "Créer une API Auth JWT + PostgreSQL RLS" # Plan multi-agents + skills ciblés
+./dexty route --intent "Auth JWT" --max 6 --mount      # Auto-Discovery + montage SHA-256
+./dexty gate                                           # Porte bloquante avant commit / release
 ```
 
 Guide détaillé par outil : [`INSTALL.md`](INSTALL.md).
@@ -122,6 +128,12 @@ bash tests/run_audit_tests.sh
 | **Intégrité supply-chain (`T6`, `T7a`, `T7b`)** | **Testé** | Aucun faux `SKILL.md` en cas d'échec réseau ; refus des scores bas ou dépôts non vérifiés avec `exit 1` |
 | **Honnêteté du checker (`T8`, `T8b`)** | **Testé** | Compare le SHA verrouillé ; retourne `UNKNOWN` (`exit 2`) hors-ligne et `UNPINNED` (`exit 2`) sans commit |
 | **Évaluation architecturale (Niveau 1)** | **89 / 100** | Grille conceptuelle documentée dans [`docs/EVALUATION.md`](docs/EVALUATION.md) |
+
+### Changelog v4.0.0 (Routage Hiérarchique, Zero-Trust & Orchestrateur CLI)
+
+- **Moteur de routage hiérarchique & Auto-Discovery (`T14`, `T15`)** : indexation unifiée de `1 504` skills vérifiés par `SHA-256` en 7 micro-index de domaines (`skills-system/index/domains/*.json`), détection automatique des manifestes repo (`Next.js`, `FastAPI`, `Prisma`, `Drizzle`, `Supabase`, `Docker`, etc.) et montage chirurgical dans `.agents/skills/` (~2,2 Mo installés au lieu de 65 Mo).
+- **Architecture de sécurité Zero-Trust active (`T16` à `T19`)** : politique déclarative `security/policy.json`, intercepteur temps réel `.claude/hooks/security-guard.sh` (`PreToolUse` + `PostToolUse` anti-prompt-injection + RBAC strict empêchant le juge QA de coder), scanner `./security-scan.sh` branché en Git `pre-commit`, et durcissement PostgreSQL `FORCE ROW LEVEL SECURITY` dans `.project-memory/db/schema.sql`.
+- **Orchestrateur CLI `./dexty` & Hygiène CI/CD (`T20` à `T22`)** : commandes unifiées `doctor`, `plan`, `route`, `audit`, `gate`, `init`, `status`, réconciliation complète de `workflows/sdlc-pipeline.yaml` et épinglage intégral des GitHub Actions par SHA-1 (24/24 tests PASS).
 
 ### Changelog v3.5.1 (Remédiation d'audit)
 

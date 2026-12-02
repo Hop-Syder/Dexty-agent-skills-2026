@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# memory-wake.sh — Réveil de l'agent Project Memory au démarrage de session (Dexty 3.5.1)
+# memory-wake.sh — Réveil de l'agent Project Memory au démarrage de session (Dexty 4.0.0)
 # Imprime une mémoire compacte (MAP + STATE + REFUSALS) injectée dans le contexte.
 # Détecte un nouveau projet via les marqueurs de template unifiés et invite à l'onboarding.
 # @hopsyder — Nexus Partners
@@ -13,7 +13,7 @@ CHECK_CACHE="$PROJECT_DIR/.agents/.last-check.json"
 REGISTRY_DIR="${AGENT_SKILLS_REGISTRY:-$PROJECT_DIR}"
 
 if [ ! -d "$MEM_DIR" ]; then
-  echo "=== DEXTY 3.5.1 : nouveau projet non installé ==="
+  echo "=== DEXTY 4.0.0 : nouveau projet non installé ==="
   echo "⚠ Aucune mémoire de projet détectée (.project-memory/ absent)."
   echo "Pour installer Dexty : bash $REGISTRY_DIR/install.sh $PROJECT_DIR --onboard"
   exit 0
@@ -30,7 +30,7 @@ elif grep -qE "(DEXTY_TEMPLATE_UNCONFIGURED|\(nom du projet\)|^\*À compléter|^
 fi
 
 if [ "$IS_UNCONFIGURED" = true ]; then
-  echo "=== DEXTY 3.5.1 : onboarding requis ==="
+  echo "=== DEXTY 4.0.0 : onboarding requis ==="
   echo ""
   echo "Ce projet utilise encore le template vierge de carte mentale (MAP.md non renseigné)."
   echo "Lance l'onboarding interactif pour définir ta vision et sélectionner les skills :"
@@ -44,7 +44,7 @@ if [ "$IS_UNCONFIGURED" = true ]; then
   exit 0
 fi
 
-echo "=== DEXTY 3.5.1 — MÉMOIRE DU PROJET ==="
+echo "=== DEXTY 4.0.0 — MÉMOIRE DU PROJET ==="
 
 if grep -q '^storage: unset' "$STATE_FILE" 2>/dev/null; then
   echo "[PREMIER LANCEMENT] Demande à l'utilisateur : mémoire en fichiers (1, défaut) ou en base de données (2) ?"

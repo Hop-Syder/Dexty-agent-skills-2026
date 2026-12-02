@@ -27,7 +27,9 @@ jobs:
           python-version: '3.12'
 
       - name: Run Dexty automated test suite (T1-T12b + catalog/vendor invariants)
-        run: bash tests/run_audit_tests.sh
+        run: |
+          bash tests/run_audit_tests.sh
+          bash ./security-scan.sh .
 
   upstream-skills-watch:
     name: Weekly Upstream Skills Check & Scan
@@ -54,7 +56,7 @@ jobs:
               cat = json.load(f)
           os.makedirs(".agents", exist_ok=True)
           with open(".agents/skills.lock", "w", encoding="utf-8") as lf:
-              json.dump({"version": "3.5.1", "skills": cat["skills"]}, lf, indent=2)
+              json.dump({"version": "4.0.0", "skills": cat["skills"]}, lf, indent=2)
           PY
           set +e
           bash tools/skills-check.sh . docs/scans/latest-upstream-check.json

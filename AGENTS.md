@@ -1,6 +1,6 @@
 <!-- DEXTY_AGENTS_SESSION_RULES -->
-<!-- AGENTS.md — Point d'entrée universel du super-agent Dexty 3.5.1 · @hopsyder (https://github.com/Hop-Syder) — Nexus Partners (https://nexus-partners.xyz/) -->
-# Super-agent Dexty 3.5.1 : instructions de session
+<!-- AGENTS.md — Point d'entrée universel du super-agent Dexty 4.0.0 · @hopsyder (https://github.com/Hop-Syder) — Nexus Partners (https://nexus-partners.xyz/) -->
+# Super-agent Dexty 4.0.0 : instructions de session
 
 ## 1. Au démarrage de CHAQUE session (réveil)
 Avant toute réponse :

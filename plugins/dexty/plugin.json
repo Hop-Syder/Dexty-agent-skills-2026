@@ -1,0 +1,18 @@
+{
+  "name": "dexty",
+  "displayName": "Dexty 4.0 — Zero-Trust & Skill Router",
+  "description": "Accompagne le développeur dans les règles de l'art : routage intelligent de 1 504 skills vérifiés SHA-256 par Auto-Discovery, garde-fous de sécurité Zero-Trust actifs (PreToolUse / anti-secrets / RLS) et orchestration multi-agents avec juge QA séparé.",
+  "version": "4.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Diagnostique l'architecture et la sécurité de ce projet avec Dexty Doctor (/100)",
+    "Détecte automatiquement le stack de ce repo et monte les meilleurs skills vérifiés SHA-256",
+    "Planifie cette fonctionnalité dans les règles de l'art avec modélisation des menaces et TDD"
+  ],
+  "author": {
+    "name": "Nexus Partners (@Hop-Syder)",
+    "url": "https://nexus-partners.xyz"
+  },
+  "homepage": "https://nexus-partners.xyz",
+  "repository": "https://github.com/Hop-Syder/Dexty-agent-skills-2026"
+}

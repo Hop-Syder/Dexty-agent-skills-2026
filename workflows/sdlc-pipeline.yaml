@@ -1,51 +1,74 @@
-name: "SDLC Multi-Agent Pipeline 2026"
-orchestrator: "Testy 3.0"
+# workflows/sdlc-pipeline.yaml — Pipeline SDLC Multi-Agents Dexty 4.0.0 (Zero-Trust)
+# Tous les lead_agent et skills_used correspondent strictement aux 8 agents canoniques et aux 48 skills curés.
+# @author @hopsyder — Nexus Partners (https://nexus-partners.xyz)
+
+name: "Dexty SDLC Multi-Agent Pipeline"
+version: "4.0.0"
+orchestrator: "Dexty 4.0.0"
+
 stages:
+  - id: "memory_and_vision_check"
+    name: "0. Réveil Mémoire & Alignement Vision"
+    lead_agent: "project-memory"
+    agent_file: "agents/08-project-memory.md"
+    inputs: ["user_project_request", ".project-memory/MAP.md", ".project-memory/REFUSALS.md", ".project-memory/ERRORS.md"]
+    skills_used: ["context-engineering", "doubt-driven-development"]
+    outputs: ["session_alignment_check"]
+
   - id: "discovery_and_scoping"
-    name: "1. Cadrage Produit & Découpage"
-    lead_agent: "product_manager"
-    inputs: ["user_project_request"]
-    skills_used: ["idea-refine", "interview-me", "writing-plans"]
-    outputs: ["project_brief.md", "backlog_tasks.json"]
+    name: "1. Cadrage Produit, Modèle de Domaine & Découpage"
+    lead_agent: "product-manager"
+    agent_file: "agents/01-product-manager.md"
+    inputs: ["user_project_request", "session_alignment_check"]
+    skills_used: ["idea-refine", "grilling", "spec-driven-development", "domain-modeling", "planning-and-task-breakdown"]
+    outputs: ["SPEC.md", "DECISIONS.md"]
 
-  - id: "ux_and_architecture"
-    name: "2. Expérience Utilisateur & Schémas d'Architecture"
-    lead_agent: "workflow_ux_lead"
-    inputs: ["project_brief.md"]
-    skills_used: ["archify-diagrams", "open-design-prototype", "canvas-design"]
-    outputs: ["architecture_diagrams.svg", "design_tokens.json", "user_flows.md"]
+  - id: "ux_and_api_contracts"
+    name: "2. Parcours Utilisateur, Design UI & Contrats d'API"
+    lead_agent: "workflow-ux-owner"
+    agent_file: "agents/02-workflow-ux-owner.md"
+    inputs: ["SPEC.md"]
+    skills_used: ["api-and-interface-design", "frontend-ui-engineering", "frontend-design", "no-ai-design-slop"]
+    outputs: ["api_contracts", "ui_specs"]
 
-  - id: "security_pre_audit"
-    name: "3. Modélisation des Menaces & Audit Initial"
-    lead_agent: "security_lead"
-    inputs: ["project_brief.md", "architecture_diagrams.svg"]
-    skills_used: ["threat-modeling", "skillspector-scan"]
-    outputs: ["security_checklist.md"]
+  - id: "security_threat_modeling"
+    name: "3. Modélisation des Menaces & Garde-Fous Zero-Trust"
+    lead_agent: "security-lead"
+    agent_file: "agents/03-security-lead.md"
+    inputs: ["SPEC.md", "api_contracts"]
+    skills_used: ["security-threat-model", "security-best-practices", "security-and-hardening"]
+    outputs: ["SECURITY_CHECKLIST.md"]
 
-  - id: "incremental_coding"
-    name: "4. Développement Incrémental Full Stack"
-    lead_agent: "fullstack_lead"
-    inputs: ["backlog_tasks.json", "design_tokens.json"]
-    skills_used: ["api-and-interface-design", "frontend-ui-engineering", "incremental-implementation"]
-    outputs: ["source_code/"]
+  - id: "data_and_rls_schema"
+    name: "4. Schéma Base de Données & Row-Level Security (RLS)"
+    lead_agent: "data-ml"
+    agent_file: "agents/07-data-ml.md"
+    inputs: ["SPEC.md", "SECURITY_CHECKLIST.md"]
+    skills_used: ["postgres-best-practices"]
+    outputs: ["migrations/"]
 
-  - id: "testing_and_qa"
-    name: "5. Validation TDD & Tests Navigateur"
-    lead_agent: "qa_lead"
-    inputs: ["source_code/"]
-    skills_used: ["test-driven-development", "browser-testing-with-devtools"]
-    outputs: ["test_report.xml", "coverage_summary.md"]
+  - id: "incremental_tdd_build"
+    name: "5. Développement Incrémental & TDD"
+    lead_agent: "build-dev-lead"
+    agent_file: "agents/04-build-dev-lead.md"
+    inputs: ["SPEC.md", "api_contracts", "migrations/"]
+    skills_used: ["test-driven-development", "incremental-implementation", "codebase-design", "code-simplification", "requesting-code-review"]
+    outputs: ["src/", "tests/"]
 
-  - id: "security_gate"
-    name: "6. Audit Final de Sécurité (SAST & Secrets)"
-    lead_agent: "security_lead"
-    inputs: ["source_code/"]
-    skills_used: ["security-and-hardening", "secret-scanning", "rea-static-analysis"]
-    gate_rule: "blocking_if_high_or_critical_cve"
+  - id: "independent_qa_and_security_gate"
+    name: "6. Évaluation QA Indépendante & Gate Zero-Trust (./dexty gate)"
+    lead_agent: "qa-evaluator"
+    agent_file: "agents/06-qa-evaluator.md"
+    inputs: ["SPEC.md", "src/", "tests/"]
+    skills_used: ["code-review-and-quality", "differential-review"]
+    gate_command: "./dexty gate"
+    gate_rule: "blocking_if_qa_fail_or_security_blocker"
+    outputs: ["QA_REPORT.md"]
 
   - id: "release_and_observability"
-    name: "7. Déploiement en Production & Surveillance"
-    lead_agent: "devops_lead"
-    inputs: ["source_code/", "test_report.xml"]
-    skills_used: ["ci-cd-and-automation", "shipping-and-launch", "observability-and-instrumentation"]
-    outputs: ["deployment_url", "telemetry_dashboard"]
+    name: "7. Pipeline CI/CD, Déploiement & Observabilité"
+    lead_agent: "devops-release"
+    agent_file: "agents/05-devops-release.md"
+    inputs: ["src/", "QA_REPORT.md"]
+    skills_used: ["ci-cd-and-automation", "agentic-actions-auditor", "workflow-ship-change", "shipping-and-launch", "observability-and-instrumentation"]
+    outputs: ["deployment_manifest"]

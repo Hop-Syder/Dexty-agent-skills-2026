@@ -1,6 +1,8 @@
 node_modules/
 .agents/
 .claude/skills
+__pycache__/
+*.py[cod]
 *.log
 .DS_Store
 .dexty/
@@ -8,6 +10,7 @@ node_modules/
 # Fichiers et dossiers volumineux conservés en local
 docs/Skills-main/
 docs/seo-referencing/
+skills-system/domains/
 
 # Environnement et fichiers personnels
 .env

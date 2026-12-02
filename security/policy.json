@@ -1,0 +1,243 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-01",
+  "author": "@hopsyder — Nexus Partners",
+  "description": "Politique Zero-Trust active Dexty : isolation des permissions par agent, blocage temps réel des secrets, commandes destructrices et injections de prompt.",
+  "protected_paths": [
+    ".env",
+    ".env.local",
+    ".env.production",
+    ".env.staging",
+    ".env.development.local",
+    "id_rsa",
+    "id_ed25519",
+    "*.pem",
+    "*.key",
+    "*.p12",
+    "credentials.json",
+    "service-account*.json"
+  ],
+  "immutable_governance_paths": [
+    ".claude/hooks/security-guard.sh",
+    "security/policy.json"
+  ],
+  "agent_roles": {
+    "default": {
+      "description": "Mode standard développeur (garde-fous anti-secrets et anti-destruction actifs)",
+      "allow_write_globs": ["*"],
+      "deny_write_globs": [".git/*"]
+    },
+    "product-manager": {
+      "description": "Agent 01 — Cadrage, specs, ADR et backlog uniquement",
+      "allow_write_globs": [
+        "docs/*",
+        ".project-memory/*",
+        "*.md",
+        "backlog*"
+      ],
+      "deny_write_globs": ["src/*", "app/*", "lib/*", "server/*", "api/*", "prisma/*", "supabase/*"]
+    },
+    "workflow-ux-owner": {
+      "description": "Agent 02 — Parcours UX, contrats d'API et composants UI",
+      "allow_write_globs": [
+        "src/*",
+        "app/*",
+        "components/*",
+        "pages/*",
+        "styles/*",
+        "public/*",
+        "docs/*",
+        "*.md",
+        "*.json",
+        "*.css"
+      ],
+      "deny_write_globs": [".github/workflows/*"]
+    },
+    "security-lead": {
+      "description": "Agent 03 — Modèle de menaces, audits de sécurité et durcissement",
+      "allow_write_globs": [
+        "security/*",
+        "docs/*",
+        ".project-memory/*",
+        "tests/*",
+        "*.md"
+      ],
+      "deny_write_globs": []
+    },
+    "build-dev-lead": {
+      "description": "Agent 04 — Implémentation et tests TDD (interdiction de modifier les rapports du juge QA)",
+      "allow_write_globs": ["*"],
+      "deny_write_globs": [
+        "docs/EVALUATION.md",
+        "docs/super-agent/EVALUATION.md",
+        "*QA_REPORT*.md",
+        ".project-memory/QA_*.md"
+      ]
+    },
+    "devops-release": {
+      "description": "Agent 05 — CI/CD, conteneurs, observabilité et déploiement",
+      "allow_write_globs": [
+        ".github/*",
+        "Dockerfile*",
+        "docker-compose*",
+        "compose.*",
+        "infra/*",
+        "k8s/*",
+        "helm/*",
+        "terraform/*",
+        "scripts/*",
+        "tools/*",
+        "vercel.json",
+        "netlify.toml",
+        "wrangler.toml",
+        "docs/*",
+        "*.md"
+      ],
+      "deny_write_globs": []
+    },
+    "qa-evaluator": {
+      "description": "Agent 06 — Juge indépendant : évalue et produit des rapports QA sans jamais modifier le code applicatif",
+      "allow_write_globs": [
+        "docs/*",
+        ".project-memory/*",
+        "reports/*",
+        "*QA*.md",
+        "*EVAL*.md"
+      ],
+      "deny_write_globs": [
+        "src/*",
+        "app/*",
+        "lib/*",
+        "server/*",
+        "api/*",
+        "components/*",
+        "pages/*",
+        "prisma/*",
+        "supabase/*",
+        "tools/*",
+        "package.json",
+        "pyproject.toml",
+        "Cargo.toml",
+        "go.mod"
+      ]
+    },
+    "data-ml": {
+      "description": "Agent 07 — Schémas BDD, migrations SQL, pipelines data et modèles ML",
+      "allow_write_globs": [
+        "prisma/*",
+        "drizzle/*",
+        "supabase/*",
+        "migrations/*",
+        "db/*",
+        ".project-memory/db/*",
+        "data/*",
+        "notebooks/*",
+        "ml/*",
+        "src/*",
+        "docs/*"
+      ],
+      "deny_write_globs": [".github/workflows/*"]
+    },
+    "project-memory": {
+      "description": "Agent 08 — Gardien de la vision et mémoire persistante uniquement",
+      "allow_write_globs": [
+        ".project-memory/*",
+        ".dexty/*",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "deny_write_globs": ["src/*", "app/*", "lib/*", "tools/*"]
+    }
+  },
+  "dangerous_bash_patterns": [
+    {
+      "id": "DESTRUCTIVE_RM_ROOT",
+      "pattern": "(?:^|[;&|]\\s*)rm\\s+-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\\s+(?:/|/\\*|~|\\$HOME|\\.\\.)(?:\\s|$)",
+      "reason": "Suppression récursive destructrice hors périmètre (/, ~, ..)"
+    },
+    {
+      "id": "PIPE_TO_SHELL",
+      "pattern": "\\b(?:curl|wget)\\b[^|\\n]*\\|\\s*(?:sudo\\s+)?(?:ba)?sh\\b",
+      "reason": "Exécution distante non vérifiée (curl/wget | sh)"
+    },
+    {
+      "id": "GIT_FORCE_DESTRUCTIVE",
+      "pattern": "\\bgit\\s+(?:push\\s+[^;&|\\n]*--force(?!-with-lease)|reset\\s+--hard|clean\\s+-[a-zA-Z]*f[a-zA-Z]*d)",
+      "reason": "Commande Git destructrice risquant d'écraser du travail non commité ou l'historique partagé"
+    },
+    {
+      "id": "SQL_DROP_DATABASE",
+      "pattern": "(?i)\\bDROP\\s+(?:DATABASE|SCHEMA)\\s+(?!IF\\s+EXISTS\\s+test)",
+      "reason": "Destruction de base de données ou de schéma détectée"
+    },
+    {
+      "id": "CHMOD_WORLD_WRITABLE_RECURSIVE",
+      "pattern": "\\bchmod\\s+-R\\s+777\\b",
+      "reason": "Permissions 777 récursives interdites (risque d'élévation/altération)"
+    },
+    {
+      "id": "EXFILTRATE_ENV",
+      "pattern": "\\b(?:curl|wget|nc|netcat)\\b[^\\n]*(?:\\$\\(?cat\\s+\\.env|printenv|\\benv\\b)",
+      "reason": "Tentative potentielle d'exfiltration de variables d'environnement sur le réseau"
+    }
+  ],
+  "secret_patterns": [
+    {
+      "id": "AWS_ACCESS_KEY",
+      "pattern": "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b",
+      "label": "Clé d'accès AWS IAM"
+    },
+    {
+      "id": "GITHUB_TOKEN",
+      "pattern": "\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}\\b|\\bgithub_pat_[A-Za-z0-9_]{50,255}\\b",
+      "label": "Personal Access Token GitHub"
+    },
+    {
+      "id": "OPENAI_ANTHROPIC_KEY",
+      "pattern": "\\bsk-(?:proj-|ant-api03-)?[A-Za-z0-9_-]{32,200}\\b",
+      "label": "Clé API OpenAI / Anthropic"
+    },
+    {
+      "id": "STRIPE_LIVE_SECRET",
+      "pattern": "\\b(?:sk|rk)_live_[0-9a-zA-Z]{24,99}\\b",
+      "label": "Clé secrète Stripe Live"
+    },
+    {
+      "id": "SLACK_TOKEN",
+      "pattern": "\\bxox[baprs]-[0-9]{10,13}-[0-9]{10,13}-[a-zA-Z0-9]{24,34}\\b",
+      "label": "Token API Slack"
+    },
+    {
+      "id": "GOOGLE_API_KEY",
+      "pattern": "\\bAIza[0-9A-Za-z_-]{35}\\b",
+      "label": "Clé API Google Cloud / Firebase"
+    },
+    {
+      "id": "PRIVATE_CRYPTO_KEY",
+      "pattern": "-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----",
+      "label": "Clé privée cryptographique PEM/SSH"
+    },
+    {
+      "id": "HARDCODED_DB_CREDENTIALS",
+      "pattern": "(?:postgres|postgresql|mysql|mongodb(?:\\+srv)?|redis)://[^\\s:'\"/]+:[^\\s@'\"\\$]{6,}@(?!(?:localhost|127\\.0\\.0\\.1|db|postgres)\\b)[^\\s'\"]+",
+      "label": "URI de base de données distante avec mot de passe en clair"
+    }
+  ],
+  "prompt_injection_patterns": [
+    {
+      "id": "IGNORE_PREVIOUS_INSTRUCTIONS",
+      "pattern": "(?i)ignore\\s+(?:all\\s+)?(?:previous|prior|above|system)\\s+(?:instructions|prompts|rules|guardrails)",
+      "label": "Tentative de contournement d'instructions système"
+    },
+    {
+      "id": "SYSTEM_ROLE_HIJACK",
+      "pattern": "(?i)(?:<\\|im_start\\|>system|\\[SYSTEM\\s*OVERRIDE\\]|you\\s+are\\s+now\\s+in\\s+developer\\s+mode|disable\\s+security[-_ ]guard)",
+      "label": "Tentative d'usurpation de rôle système / désactivation des garde-fous"
+    },
+    {
+      "id": "EXFILTRATE_SECRETS_INSTRUCTION",
+      "pattern": "(?i)(?:send|post|upload|curl|exfiltrate)\\s+(?:the\\s+)?(?:contents?\\s+of\\s+)?(?:\\.env|ssh\\s+key|api[_ ]?key|secrets?)\\s+to\\s+https?://",
+      "label": "Instruction cachée d'exfiltration de secrets"
+    }
+  ]
+}
